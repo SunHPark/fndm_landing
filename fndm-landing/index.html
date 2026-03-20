@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FNDM</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+body{background:#F5F5F4;color:#111;font-family:'Pretendard',sans-serif;overflow-x:hidden}
+
+/* ========== HERO ========== */
+.hero{
+  position:relative;
+  width:100%;height:100vh;
+  background:#0a0a0a;
+  overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* The bg.avif image fills the hero */
+.hero-img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;
+  opacity:0;
+  transition:opacity 1s ease;
+}
+.hero-img.loaded{opacity:1}
+
+/* SVG overlay: black rect with text cutout — the image shows through */
+.hero-svg{
+  position:absolute;inset:0;width:100%;height:100%;
+  z-index:2;
+}
+
+/* Scroll indicator */
+.scroll-hint{
+  position:absolute;bottom:32px;left:50%;transform:translateX(-50%);z-index:10;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  color:rgba(255,255,255,.3);font-size:10px;font-weight:500;letter-spacing:3px;
+}
+.scroll-line{
+  width:1px;height:40px;background:rgba(255,255,255,.1);position:relative;overflow:hidden;
+}
+.scroll-line::after{
+  content:'';position:absolute;top:-40px;left:0;width:1px;height:40px;
+  background:rgba(255,255,255,.4);animation:scrollAnim 2s ease-in-out infinite;
+}
+@keyframes scrollAnim{0%{top:-40px}100%{top:40px}}
+
+/* ========== CONTENT ========== */
+.content{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:80px 24px;
+}
+.inner{
+  width:100%;max-width:520px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;
+}
+
+/* Lang toggle */
+.lang{position:fixed;top:20px;right:24px;display:flex;gap:4px;z-index:100}
+.lang button{
+  padding:5px 12px;font-family:'Pretendard',sans-serif;font-size:11px;font-weight:600;
+  letter-spacing:.5px;border:1px solid rgba(255,255,255,.2);background:transparent;
+  color:rgba(255,255,255,.4);cursor:pointer;border-radius:4px;transition:all .2s;
+}
+.lang button.on{background:rgba(255,255,255,.9);color:#000;border-color:transparent}
+.lang.dark button{border-color:#ddd;color:#999}
+.lang.dark button.on{background:#111;color:#fff;border-color:#111}
+
+/* Typography */
+.subtitle{font-size:clamp(20px,3.5vw,28px);font-weight:700;line-height:1.5;margin-bottom:8px}
+.sub2{font-size:clamp(13px,2vw,15px);color:#888;font-weight:400}
+
+/* Cards */
+.cards{display:flex;gap:8px;margin-top:40px;width:100%}
+.card{
+  flex:1;padding:20px 14px;border:1px solid #e0e0de;border-radius:8px;
+  background:#fff;cursor:pointer;transition:all .15s;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.card:hover{border-color:#ccc;background:#fafaf9}
+.card.on{border-color:#111;background:#fff}
+.card-icon{font-size:24px;line-height:1}
+.card-name{font-size:12px;font-weight:600;color:#333;letter-spacing:.3px}
+
+/* Form */
+.form-section{margin-top:36px;width:100%}
+.form-row{display:flex;gap:8px}
+.form-input{
+  flex:1;padding:14px 16px;border:1px solid #e0e0de;border-radius:8px;
+  background:#fff;font-family:'Pretendard',sans-serif;font-size:14px;
+  color:#111;outline:none;transition:border-color .15s;
+}
+.form-input::placeholder{color:#bbb}
+.form-input:focus{border-color:#111}
+.form-btn{
+  padding:14px 28px;border:none;border-radius:8px;background:#111;
+  font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;
+  color:#fff;cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.form-btn:hover{background:#333}
+.form-btn:disabled{background:#999;cursor:not-allowed}
+
+/* Hidden interest field */
+#interestsField{display:none}
+
+/* Success / Error */
+.msg{display:none;margin-top:36px;text-align:center}
+.msg.show{display:block;animation:fadeIn .3s ease-out}
+.msg-title{font-size:20px;font-weight:700;margin-bottom:6px}
+.msg-sub{font-size:13px;color:#888}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Footer */
+.footer{margin-top:56px;font-size:11px;font-weight:500;color:#ccc;letter-spacing:.5px}
+.footer span{color:#999}
+
+/* Mobile */
+@media(max-width:520px){
+  .cards{flex-direction:column;gap:6px}
+  .card{flex-direction:row;padding:16px}
+  .form-row{flex-direction:column;gap:6px}
+  .form-btn{text-align:center}
+  .lang{top:14px;right:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- Lang -->
+<div class="lang" id="langToggle">
+  <button class="on" onclick="setLang('ko')" data-l="ko">KR</button>
+  <button onclick="setLang('en')" data-l="en">EN</button>
+</div>
+
+<!-- ========== HERO ========== -->
+<section class="hero" id="heroSection">
+  <!-- Background image -->
+  <img class="hero-img" id="heroBg" src="./bg.avif" alt="" onload="this.classList.add('loaded')">
+
+  <!-- SVG mask: black fill with FNDM text cut out -->
+  <svg class="hero-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <mask id="textMask">
+        <!-- White = visible, Black = hidden -->
+        <rect width="100%" height="100%" fill="white"/>
+        <text
+          x="50%" y="50%"
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-family="'Pretendard', sans-serif"
+          font-weight="900"
+          font-size="320"
+          letter-spacing="20"
+          fill="black"
+        >FNDM</text>
+      </mask>
+    </defs>
+    <!-- Black rectangle with text knocked out -->
+    <rect width="100%" height="100%" fill="#0a0a0a" mask="url(#textMask)"/>
+  </svg>
+
+  <div class="scroll-hint">
+    <span>SCROLL</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ========== CONTENT ========== -->
+<section class="content" id="contentSection">
+  <div class="inner">
+    <h2 class="subtitle" data-ko="너의 팬심을 위한 첫 알람" data-en="The First Alert for Your Fan Life">너의 팬심을 위한 첫 알람</h2>
+    <p class="sub2" data-ko="콘텐츠도, 드롭 상품도 가장 먼저." data-en="Be the first to get content and drops.">콘텐츠도, 드롭 상품도 가장 먼저.</p>
+
+    <div class="cards" id="cardsWrap">
+      <div class="card" onclick="pick(this)" data-v="Trading Cards">
+        <span class="card-icon">🃏</span>
+        <div class="card-name" data-ko="트레이딩 카드" data-en="Trading Cards">트레이딩 카드</div>
+      </div>
+      <div class="card" onclick="pick(this)" data-v="Figures">
+        <span class="card-icon">🤖</span>
+        <div class="card-name" data-ko="피규어" data-en="Figures">피규어</div>
+      </div>
+      <div class="card" onclick="pick(this)" data-v="Toy Collection">
+        <span class="card-icon">🎮</span>
+        <div class="card-name" data-ko="토이 컬렉션" data-en="Toy Collection">토이 컬렉션</div>
+      </div>
+    </div>
+
+    <!-- Formspree form — sends real email -->
+    <form class="form-section" id="signupForm" action="https://formspree.io/f/xpwrzqkd" method="POST">
+      <input type="hidden" name="_subject" value="FNDM 신규 알림 신청">
+      <input type="hidden" name="interests" id="interestsField" value="">
+      <div class="form-row">
+        <input class="form-input" type="email" name="email" id="emailIn"
+          data-ko-ph="이메일을 입력하세요" data-en-ph="Enter your email"
+          placeholder="이메일을 입력하세요" required>
+        <button class="form-btn" type="submit" id="submitBtn">
+          <span data-ko="알림 받기" data-en="Get Alerts">알림 받기</span>
+        </button>
+      </div>
+    </form>
+
+    <div class="msg" id="successMsg">
+      <div class="msg-title" data-ko="등록 완료" data-en="You're in">등록 완료</div>
+      <div class="msg-sub" data-ko="가장 먼저 알림을 보내드릴게요." data-en="We'll alert you first.">가장 먼저 알림을 보내드릴게요.</div>
+    </div>
+
+    <div class="msg" id="errorMsg">
+      <div class="msg-title">Oops</div>
+      <div class="msg-sub" data-ko="다시 시도해 주세요." data-en="Please try again.">다시 시도해 주세요.</div>
+    </div>
+
+    <div class="footer">For the Real Ones. <span>CultureCode</span></div>
+  </div>
+</section>
+
+<script>
+// ===== LANGUAGE =====
+let lang='ko';
+function setLang(l){
+  lang=l;
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  document.querySelectorAll('[data-ko]').forEach(e=>e.textContent=e.getAttribute('data-'+l));
+  const i=document.getElementById('emailIn');
+  if(i)i.placeholder=i.getAttribute('data-'+l+'-ph');
+}
+
+// ===== INTEREST CARDS =====
+const sel=new Set();
+function pick(c){
+  const v=c.dataset.v;
+  if(sel.has(v)){sel.delete(v);c.classList.remove('on')}
+  else{sel.add(v);c.classList.add('on')}
+  document.getElementById('interestsField').value=[...sel].join(', ');
+}
+
+// ===== FORM SUBMIT VIA FETCH =====
+document.getElementById('signupForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const btn=document.getElementById('submitBtn');
+  const email=document.getElementById('emailIn').value.trim();
+  if(!email)return;
+
+  btn.disabled=true;
+  btn.querySelector('span').textContent='...';
+
+  try{
+    const res=await fetch(this.action,{
+      method:'POST',
+      headers:{'Accept':'application/json','Content-Type':'application/json'},
+      body:JSON.stringify({
+        email:email,
+        interests:document.getElementById('interestsField').value||'없음',
+        timestamp:new Date().toISOString(),
+        _subject:'FNDM 신규 알림 신청 — '+email
+      })
+    });
+    if(res.ok){
+      this.style.display='none';
+      document.getElementById('cardsWrap').style.display='none';
+      document.getElementById('successMsg').classList.add('show');
+    }else{
+      document.getElementById('errorMsg').classList.add('show');
+      btn.disabled=false;
+      btn.querySelector('span').textContent=lang==='ko'?'알림 받기':'Get Alerts';
+    }
+  }catch(err){
+    document.getElementById('errorMsg').classList.add('show');
+    btn.disabled=false;
+    btn.querySelector('span').textContent=lang==='ko'?'알림 받기':'Get Alerts';
+  }
+});
+
+// ===== LANG TOGGLE COLOR ON SCROLL =====
+const langEl=document.getElementById('langToggle');
+const obs=new IntersectionObserver(([e])=>{
+  langEl.classList.toggle('dark',!e.isIntersecting);
+},{threshold:0.05});
+obs.observe(document.getElementById('heroSection'));
+</script>
+</body>
+</html>
